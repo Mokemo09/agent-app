@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
-import '../main.dart' show navy, green;
+import '../main.dart' show navy, green, rawbankYellow;
 
 class AgentWorkspaceScreen extends StatefulWidget {
   final String? token;
@@ -168,7 +168,7 @@ class _AgentWorkspaceScreenState extends State<AgentWorkspaceScreen> {
         _home(), _clients(), _operations(), _requests(),
       ])),
       floatingActionButton: tab == 2
-          ? FloatingActionButton.extended(onPressed: _newOperation, backgroundColor: green, foregroundColor: Colors.white, icon: const Icon(Icons.add), label: const Text('Nouvelle opération'))
+          ? FloatingActionButton.extended(onPressed: _newOperation, backgroundColor: rawbankYellow, foregroundColor: navy, icon: const Icon(Icons.add), label: const Text('Nouvelle opération'))
           : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
@@ -191,7 +191,7 @@ class _AgentWorkspaceScreenState extends State<AgentWorkspaceScreen> {
         const SizedBox(height: 16),
         GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), crossAxisCount: 2, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 1.5, children: [
           _metric('Clients suivis', '${serverClientCount ?? clients.length}', Icons.people_outline, navy),
-          _metric('Opérations du jour', '${serverOperationCount ?? operations.length + 18}', Icons.swap_horiz, green),
+          _metric('Opérations du jour', '${serverOperationCount ?? operations.length + 18}', Icons.swap_horiz, rawbankYellow),
           _metric('À traiter', '${serverPendingCount ?? requests.length}', Icons.pending_actions, const Color(0xFFB45309)),
           _metric('Volume du jour', '8 420,50 \$', Icons.account_balance_wallet_outlined, navy),
         ]),
@@ -232,18 +232,18 @@ class _AgentWorkspaceScreenState extends State<AgentWorkspaceScreen> {
         const Text('Suivi des demandes clients', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: navy)),
         const SizedBox(height: 6), const Text('Prenez en charge les demandes et suivez leur résolution.'),
         const SizedBox(height: 12),
-        ...requests.map((r) => Card(color: Colors.white, elevation: 0, child: ListTile(leading: CircleAvatar(backgroundColor: green.withAlpha(25), child: Icon(r.icon, color: green)), title: Text(r.title, style: const TextStyle(fontWeight: FontWeight.w600)), subtitle: Text('${r.client} · ${r.status}'), trailing: PopupMenuButton<String>(onSelected: (s) => setState(() => r.status = s), itemBuilder: (_) => const [PopupMenuItem(value: 'En cours', child: Text('Prendre en charge')), PopupMenuItem(value: 'Résolu', child: Text('Marquer comme résolu'))], child: const Icon(Icons.more_vert))))),
+        ...requests.map((r) => Card(color: Colors.white, elevation: 0, child: ListTile(leading: CircleAvatar(backgroundColor: rawbankYellow.withAlpha(35), child: Icon(r.icon, color: navy)), title: Text(r.title, style: const TextStyle(fontWeight: FontWeight.w600)), subtitle: Text('${r.client} · ${r.status}'), trailing: PopupMenuButton<String>(onSelected: (s) => setState(() => r.status = s), itemBuilder: (_) => const [PopupMenuItem(value: 'En cours', child: Text('Prendre en charge')), PopupMenuItem(value: 'Résolu', child: Text('Marquer comme résolu'))], child: const Icon(Icons.more_vert))))),
         const SizedBox(height: 8), FilledButton.icon(onPressed: _newRequest, icon: const Icon(Icons.add), label: const Text('Créer une demande')),
       ]);
 
   Widget _metric(String title, String value, IconData icon, Color color) => Card(elevation: 0, color: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFFE5E7EB))), child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Icon(icon, color: color), Text(value, style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: color)), Text(title, style: const TextStyle(color: Colors.black54, fontSize: 12))])));
   Widget _section(String title) => Padding(padding: const EdgeInsets.fromLTRB(0, 22, 0, 10), child: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: navy)));
-  Widget _quick(String label, IconData icon, VoidCallback action) => ActionChip(avatar: Icon(icon, color: green, size: 19), label: Text(label), onPressed: action);
+  Widget _quick(String label, IconData icon, VoidCallback action) => ActionChip(avatar: Icon(icon, color: navy, size: 19), label: Text(label), onPressed: action);
   Widget _row(IconData icon, String text, Color color) => Card(color: Colors.white, elevation: 0, child: ListTile(dense: true, leading: Icon(icon, color: color), title: Text(text)));
   Widget _operationTile(_Operation o) => Card(color: Colors.white, elevation: 0, child: ListTile(leading: CircleAvatar(backgroundColor: (o.amount >= 0 ? green : navy).withAlpha(24), child: Icon(o.amount >= 0 ? Icons.south_west : Icons.north_east, color: o.amount >= 0 ? green : navy)), title: Text(o.label, style: const TextStyle(fontWeight: FontWeight.w600)), subtitle: Text('${o.client} · ${_time(o.date)}'), trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [Text('${o.amount >= 0 ? '+' : ''}${o.amount.toStringAsFixed(2)} \$', style: TextStyle(fontWeight: FontWeight.bold, color: o.amount >= 0 ? green : navy)), Text(o.status, style: TextStyle(fontSize: 11, color: o.status == 'À valider' ? const Color(0xFFB45309) : Colors.grey))])));
   String _time(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')} · ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 
-  void _showAlerts(BuildContext context) => showModalBottomSheet<void>(context: context, showDragHandle: true, builder: (_) => SafeArea(child: ListView(padding: const EdgeInsets.all(20), shrinkWrap: true, children: [const Text('Alertes et tâches', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: navy)), const SizedBox(height: 10), ...alerts.map((a) => ListTile(leading: const Icon(Icons.notifications_active_outlined, color: green), title: Text(a))), const ListTile(leading: Icon(Icons.shield_outlined, color: green), title: Text('Contrôles de sécurité actifs'), subtitle: Text('Vérification d’identité · détection des opérations inhabituelles'))])));
+  void _showAlerts(BuildContext context) => showModalBottomSheet<void>(context: context, showDragHandle: true, builder: (_) => SafeArea(child: ListView(padding: const EdgeInsets.all(20), shrinkWrap: true, children: [const Text('Alertes et tâches', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: navy)), const SizedBox(height: 10), ...alerts.map((a) => ListTile(leading: const Icon(Icons.notifications_active_outlined, color: rawbankYellow), title: Text(a))), const ListTile(leading: Icon(Icons.shield_outlined, color: rawbankYellow), title: Text('Contrôles de sécurité actifs'), subtitle: Text('Vérification d’identité · détection des opérations inhabituelles'))])));
 
   void _clientDetails(_Client c) => showModalBottomSheet<void>(context: context, showDragHandle: true, isScrollControlled: true, builder: (ctx) => SafeArea(child: Padding(padding: const EdgeInsets.all(22), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [Text(c.name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: navy)), const SizedBox(height: 4), Text(c.email), const SizedBox(height: 18), _row(Icons.credit_card, 'Compte ${c.account}', navy), _row(Icons.account_balance_wallet_outlined, 'Solde ${c.balance.toStringAsFixed(2)} \$', green), _row(Icons.verified_user_outlined, 'Vérification : ${c.kyc}', c.kyc == 'Vérifié' ? green : const Color(0xFFB45309)), const SizedBox(height: 10), Wrap(spacing: 8, children: [FilledButton.icon(onPressed: () { Navigator.pop(ctx); _newOperation(client: c); }, icon: const Icon(Icons.swap_horiz), label: const Text('Opération')), OutlinedButton.icon(onPressed: () { Navigator.pop(ctx); _newRequest(client: c); }, icon: const Icon(Icons.support_agent), label: const Text('Demande'))])]))));
 

@@ -12,7 +12,8 @@ void main() {
   runApp(const BankShieldApp());
 }
 
-const navy = Color(0xFF101C36);
+const navy = Color(0xFF151515);
+const rawbankYellow = Color(0xFFFFC629);
 const green = Color(0xFF176B57);
 const bankshieldApiUrl = String.fromEnvironment(
   'BANKSHIELD_API_URL',
@@ -29,8 +30,8 @@ class BankShieldApp extends StatelessWidget {
       title: 'BANKSHIELD AI',
       theme: ThemeData(
         useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFF4F6FA),
-        colorScheme: ColorScheme.fromSeed(seedColor: navy),
+        scaffoldBackgroundColor: const Color(0xFFF7F7F4),
+        colorScheme: ColorScheme.fromSeed(seedColor: rawbankYellow),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
           fillColor: Colors.white,
@@ -215,7 +216,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: const Text(
                         "S'inscrire",
                         style: TextStyle(
-                          color: green,
+                          color: navy,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -305,7 +306,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         content: Text(
           'Formulaire validÃ©. Connectez-vous pour continuer.',
         ),
-        backgroundColor: green,
+        backgroundColor: rawbankYellow,
+        contentTextStyle: const TextStyle(color: navy),
       ),
     );
   }
@@ -314,7 +316,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF4F6FA),
+        backgroundColor: const Color(0xFFF7F7F4),
         foregroundColor: navy,
         elevation: 0,
       ),
@@ -471,7 +473,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         child: const Text(
                           'Se connecter',
                           style: TextStyle(
-                            color: green,
+                            color: navy,
                             fontWeight: FontWeight.bold,
                           ),
                         ),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../main.dart' show navy, green;
+import '../main.dart' show navy, green, rawbankYellow;
 import 'admin_models.dart';
 import 'admin_repository.dart';
 
@@ -67,7 +67,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             tabAlignment: TabAlignment.start,
             labelColor: Colors.white,
             unselectedLabelColor: Colors.white60,
-            indicatorColor: Colors.white,
+            indicatorColor: rawbankYellow,
             tabs: [
               Tab(icon: Icon(Icons.dashboard_outlined), text: 'Vue d\'ensemble'),
               Tab(icon: Icon(Icons.people_outline), text: 'Utilisateurs'),
@@ -246,8 +246,8 @@ class _OverviewTab extends StatelessWidget {
             children: [
               _StatCard(icon: Icons.people_outline, label: 'Utilisateurs', value: '${s.totalUsers}', color: navy),
               _StatCard(icon: Icons.account_balance_wallet_outlined, label: 'Comptes', value: '${s.totalAccounts}', color: navy),
-              _StatCard(icon: Icons.swap_horiz, label: 'Transactions', value: '${s.totalTransactions}', color: green),
-              _StatCard(icon: Icons.payments_outlined, label: 'Volume total', value: formatMoney(s.totalVolume), color: green),
+              _StatCard(icon: Icons.swap_horiz, label: 'Transactions', value: '${s.totalTransactions}', color: rawbankYellow),
+              _StatCard(icon: Icons.payments_outlined, label: 'Volume total', value: formatMoney(s.totalVolume), color: rawbankYellow),
               _StatCard(icon: Icons.block, label: 'Bloquées', value: '${s.blockedTransactions}', color: const Color(0xFFEA580C)),
               _StatCard(icon: Icons.warning_amber_rounded, label: 'Alertes critiques', value: '${s.criticalEvents}', color: const Color(0xFFB91C1C)),
             ],
