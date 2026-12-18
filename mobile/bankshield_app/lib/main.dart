@@ -32,6 +32,10 @@ class BankShieldApp extends StatelessWidget {
         useMaterial3: true,
         scaffoldBackgroundColor: const Color(0xFFF7F7F4),
         colorScheme: ColorScheme.fromSeed(seedColor: rawbankYellow),
+        snackBarTheme: const SnackBarThemeData(
+          backgroundColor: rawbankYellow,
+          contentTextStyle: TextStyle(color: navy),
+        ),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
           fillColor: Colors.white,
@@ -306,8 +310,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
         content: Text(
           'Formulaire validÃ©. Connectez-vous pour continuer.',
         ),
-        backgroundColor: rawbankYellow,
-        contentTextStyle: const TextStyle(color: navy),
       ),
     );
   }
