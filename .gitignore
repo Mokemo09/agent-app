@@ -1,0 +1,24 @@
+# Python runtime and secrets
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+*.env
+!**/.env.example
+backend/bankshield.db
+
+# Flutter/Dart generated files
+**/.dart_tool/
+**/build/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/coverage/
+
+# Local editor and operating-system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.bak
+mobile/bankshield_app/test/widget_test.dart
