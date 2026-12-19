@@ -2,8 +2,15 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-
 import '../main.dart' show navy, green, rawbankGradient, rawbankYellow;
+
+Future<void> _disposeDialogControllers(List<TextEditingController> controllers) async {
+  // showDialog completes when pop starts; let the reverse transition detach fields.
+  await Future<void>.delayed(const Duration(milliseconds: 250));
+  for (final controller in controllers) {
+    controller.dispose();
+  }
+}
 
 class AgentWorkspaceScreen extends StatefulWidget {
   final String? token;
@@ -358,21 +365,21 @@ class _AgentWorkspaceScreenState extends State<AgentWorkspaceScreen> {
         toast('Opération enregistrée et mise en attente de validation.');
       }
     }
-    amount.dispose(); recipient.dispose();
+    await _disposeDialogControllers([amount, recipient]);
   }
 
   Future<void> _newClient() async {
     final form = GlobalKey<FormState>(); final name = TextEditingController(); final email = TextEditingController();
     final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(title: const Text('Ajouter un client'), content: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [TextFormField(controller: name, decoration: const InputDecoration(labelText: 'Nom complet'), validator: (v) => v == null || v.trim().isEmpty ? 'Nom obligatoire' : null), const SizedBox(height: 10), TextFormField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Adresse e-mail'), validator: (v) => v == null || !v.contains('@') ? 'E-mail invalide' : null)])), actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')), FilledButton(onPressed: () { if (form.currentState!.validate()) Navigator.pop(ctx, true); }, child: const Text('Créer'))]));
     if (ok == true && mounted) { setState(() => clients.add(_Client(name.text.trim(), email.text.trim(), 'BS-${(1000 + clients.length * 137).toString()}', 0, 'À vérifier'))); toast('Fiche client créée. Vérification d’identité à effectuer.'); }
-    name.dispose(); email.dispose();
+    await _disposeDialogControllers([name, email]);
   }
 
   Future<void> _newRequest({_Client? client}) async {
     final title = TextEditingController();
     final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(title: const Text('Nouvelle demande'), content: TextField(controller: title, decoration: const InputDecoration(labelText: 'Sujet de la demande')), actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')), FilledButton(onPressed: () { if (title.text.trim().isNotEmpty) Navigator.pop(ctx, true); }, child: const Text('Créer'))]));
     if (ok == true && mounted) { setState(() => requests.insert(0, _Request(title.text.trim(), client?.name ?? 'Client à identifier', 'Nouveau', Icons.support_agent))); toast('Demande ajoutée au suivi.'); }
-    title.dispose();
+    await _disposeDialogControllers([title]);
   }
 }
 

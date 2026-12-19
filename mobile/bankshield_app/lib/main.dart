@@ -124,6 +124,8 @@ class _LoginScreenState extends State<LoginScreen> {
         Navigator.pushReplacement(context, MaterialPageRoute(
           builder: (_) => AdminDashboardScreen(
             repository: ApiAdminRepository(baseUrl: bankshieldApiUrl, token: token),
+            adminName: user['full_name'] as String? ?? 'Administrateur',
+            adminEmail: user['email'] as String? ?? emailController.text.trim(),
           ),
         ));
       } else {

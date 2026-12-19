@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 
-import '../main.dart' show navy, green, rawbankYellow;
+import '../main.dart' show navy, green, rawbankYellow, LoginScreen;
 import 'admin_models.dart';
 import 'admin_repository.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
   final AdminRepository repository;
+  final String adminName;
+  final String adminEmail;
 
-  AdminDashboardScreen({super.key, AdminRepository? repository})
+  AdminDashboardScreen({super.key, AdminRepository? repository,
+      this.adminName = 'Administrateur', this.adminEmail = ''})
       : repository = repository ?? MockAdminRepository();
 
   @override
@@ -54,13 +57,60 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         appBar: AppBar(
           backgroundColor: navy,
           foregroundColor: Colors.white,
-          title: const Text('Espace administrateur'),
+          title: const Text('RAWBANKSHIELD IA'),
           actions: [
             IconButton(
               tooltip: 'Actualiser',
               icon: const Icon(Icons.refresh),
               onPressed: _refresh,
             ),
+            PopupMenuButton<String>(
+              tooltip: 'Compte administrateur',
+              icon: const CircleAvatar(
+                radius: 16,
+                backgroundColor: rawbankYellow,
+                foregroundColor: navy,
+                child: Icon(Icons.person_outline, size: 20),
+              ),
+              onSelected: (value) {
+                if (value == 'logout') {
+                  Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(builder: (_) => LoginScreen(initialEmail: widget.adminEmail)),
+                    (_) => false,
+                  );
+                }
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem<String>(
+                  enabled: false,
+                  child: SizedBox(
+                    width: 220,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(widget.adminName, style: const TextStyle(fontWeight: FontWeight.w700)),
+                        if (widget.adminEmail.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(widget.adminEmail, style: Theme.of(context).textTheme.bodySmall),
+                        ],
+                        const SizedBox(height: 4),
+                        const Text('Administrateur', style: TextStyle(color: Colors.black54, fontSize: 12)),
+                      ],
+                    ),
+                  ),
+                ),
+                const PopupMenuDivider(),
+                const PopupMenuItem<String>(
+                  value: 'logout',
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.logout, color: Colors.redAccent),
+                    title: Text('Se déconnecter'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(width: 8),
           ],
           bottom: const TabBar(
             isScrollable: true,

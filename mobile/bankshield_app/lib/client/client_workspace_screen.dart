@@ -3,8 +3,15 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
-
 import '../main.dart' show LoginScreen, green, navy, rawbankGradient, rawbankOrange, rawbankYellow;
+
+Future<void> _disposeDialogControllers(List<TextEditingController> controllers) async {
+  // showDialog completes when pop starts; let the reverse transition detach fields.
+  await Future<void>.delayed(const Duration(milliseconds: 250));
+  for (final controller in controllers) {
+    controller.dispose();
+  }
+}
 
 class ClientWorkspaceScreen extends StatefulWidget {
   final String token;
@@ -315,10 +322,10 @@ class _ClientWorkspaceScreenState extends State<ClientWorkspaceScreen> {
   Future<void> _editName(String current) async {
     final controller = TextEditingController(text: current);
     final value = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(title: const Text('Modifier mon nom'), content: TextField(controller: controller, decoration: const InputDecoration(labelText: 'Nom complet')), actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')), FilledButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: const Text('Enregistrer'))]));
-    if (value == null || value.length < 2) { controller.dispose(); return; }
+    if (value == null || value.length < 2) { await _disposeDialogControllers([controller]); return; }
     try { await _request('PATCH', '/client/profile', body: {'full_name': value}); await _load(); _toast('Profil mis à jour.'); }
     catch (e) { _toast(e.toString().replaceFirst('Exception: ', '')); }
-    controller.dispose();
+    await _disposeDialogControllers([controller]);
   }
 
   Future<void> _changePassword() async {
@@ -329,7 +336,7 @@ class _ClientWorkspaceScreenState extends State<ClientWorkspaceScreen> {
       try { await _request('PUT', '/client/password', body: {'current_password': current.text, 'new_password': next.text}); _toast('Mot de passe modifié.'); }
       catch (e) { _toast(e.toString().replaceFirst('Exception: ', '')); }
     }
-    current.dispose(); next.dispose();
+    await _disposeDialogControllers([current, next]);
   }
 
   Future<void> _newTicket() async {
@@ -340,7 +347,7 @@ class _ClientWorkspaceScreenState extends State<ClientWorkspaceScreen> {
       try { await _request('POST', '/client/support', body: {'title': title.text.trim(), 'message': message.text.trim()}); await _load(); _toast('Demande transmise à l’assistance.'); }
       catch (e) { _toast(e.toString().replaceFirst('Exception: ', '')); }
     }
-    title.dispose(); message.dispose();
+    await _disposeDialogControllers([title, message]);
   }
 
   Widget _metric(String label, String value, IconData icon) => Card(elevation: 0, color: Colors.white, child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(icon, color: navy), const SizedBox(height: 10), Text(value, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: navy)), Text(label, style: const TextStyle(color: Colors.black54, fontSize: 12))])));
