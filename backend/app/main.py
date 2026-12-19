@@ -8,7 +8,7 @@ from app.models import models
 from app.routers import admin, agent, auth, client
 
 app = FastAPI(
-    title="BANKSHIELD AI",
+    title="RawbankShield IA",
     description="Mini-banque fictive et plateforme de cyber-résilience",
     version="1.0.0"
 )
@@ -39,7 +39,7 @@ app.include_router(client.router)
 @app.get("/")
 def home():
     return {
-        "application": "BANKSHIELD AI",
+        "application": "RawbankShield IA",
         "message": "Mini-banque opérationnelle"
     }
 

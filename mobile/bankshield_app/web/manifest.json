@@ -1,6 +1,6 @@
 {
-    "name": "bankshield_app",
-    "short_name": "bankshield_app",
+    "name": "RawbankShield IA",
+    "short_name": "RawbankShield",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

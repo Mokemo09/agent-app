@@ -14,8 +14,14 @@ void main() {
 }
 
 const navy = Color(0xFF151515);
-const rawbankYellow = Color(0xFFFFC629);
+const rawbankOrange = Color(0xFFF17843);
+const rawbankYellow = Color(0xFFFFD15A);
 const green = Color(0xFF176B57);
+const rawbankGradient = LinearGradient(
+  begin: Alignment.centerLeft,
+  end: Alignment.centerRight,
+  colors: [rawbankOrange, rawbankYellow],
+);
 const bankshieldApiUrl = String.fromEnvironment(
   'BANKSHIELD_API_URL',
   defaultValue: 'http://10.0.2.2:8000',
@@ -28,14 +34,27 @@ class BankShieldApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'BANKSHIELD AI',
+      title: 'RawbankShield IA',
       theme: ThemeData(
         useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFF7F7F4),
-        colorScheme: ColorScheme.fromSeed(seedColor: rawbankYellow),
+        scaffoldBackgroundColor: const Color(0xFFF7F6F3),
+        colorScheme: ColorScheme.fromSeed(seedColor: rawbankOrange),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: navy,
+          foregroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+        ),
+        navigationBarTheme: NavigationBarThemeData(
+          backgroundColor: Colors.white,
+          indicatorColor: rawbankYellow.withAlpha(90),
+          labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+            color: states.contains(WidgetState.selected) ? navy : Colors.black54,
+            fontWeight: states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+          )),
+        ),
         snackBarTheme: const SnackBarThemeData(
-          backgroundColor: rawbankYellow,
-          contentTextStyle: TextStyle(color: navy),
+          backgroundColor: navy,
+          contentTextStyle: TextStyle(color: Colors.white),
         ),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
@@ -46,7 +65,11 @@ class BankShieldApp extends StatelessWidget {
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+            borderSide: const BorderSide(color: Color(0xFFE8E4DE)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: rawbankOrange, width: 1.6),
           ),
         ),
       ),
@@ -88,7 +111,7 @@ class _LoginScreenState extends State<LoginScreen> {
         body: jsonEncode({'email': emailController.text.trim(), 'password': passwordController.text}),
       );
       final body = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
-      if (response.statusCode != 200) throw Exception(body['detail'] ?? 'Connexion refusÃ©e.');
+      if (response.statusCode != 200) throw Exception(body['detail'] ?? 'Connexion refusée.');
       if (!mounted) return;
       final token = body['access_token'] as String;
       final user = body['user'] as Map<String, dynamic>;
@@ -156,55 +179,58 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text('Connectez-vous Ã  votre espace sÃ©curisÃ©.'),
+                const Text('Connectez-vous à votre espace sécurisé.'),
                 const SizedBox(height: 25),
-
-                TextField(
-                  controller: emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(
-                    labelText: 'Adresse e-mail',
-                    prefixIcon: Icon(Icons.email_outlined),
+                Card(
+                  elevation: 0,
+                  color: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(22),
+                    side: const BorderSide(color: Color(0xFFECE7E0)),
                   ),
-                ),
-                const SizedBox(height: 16),
-
-                TextField(
-                  controller: passwordController,
-                  obscureText: obscurePassword,
-                  decoration: InputDecoration(
-                    labelText: 'Mot de passe',
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    suffixIcon: IconButton(
-                      icon: Icon(
-                        obscurePassword
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(children: [
+                      TextField(
+                        controller: emailController,
+                        keyboardType: TextInputType.emailAddress,
+                        decoration: const InputDecoration(
+                          labelText: 'Adresse e-mail',
+                          prefixIcon: Icon(Icons.email_outlined),
+                        ),
                       ),
-                      onPressed: () {
-                        setState(() {
-                          obscurePassword = !obscurePassword;
-                        });
-                      },
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 24),
-
-                SizedBox(
-                  height: 52,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: navy,
-                      foregroundColor: Colors.white,
-                    ),
-                    onPressed: signingIn ? null : _signIn,
-                    child: signingIn
-                        ? const SizedBox.square(
-                            dimension: 22,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Se connecter'),
+                      const SizedBox(height: 16),
+                      TextField(
+                        controller: passwordController,
+                        obscureText: obscurePassword,
+                        decoration: InputDecoration(
+                          labelText: 'Mot de passe',
+                          prefixIcon: const Icon(Icons.lock_outline),
+                          suffixIcon: IconButton(
+                            icon: Icon(obscurePassword
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined),
+                            onPressed: () => setState(() => obscurePassword = !obscurePassword),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                      SizedBox(
+                        height: 52,
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: navy,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          ),
+                          onPressed: signingIn ? null : _signIn,
+                          child: signingIn
+                              ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2))
+                              : const Text('Se connecter'),
+                        ),
+                      ),
+                    ]),
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -329,7 +355,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   const SizedBox(height: 35),
 
                   const Text(
-                    'CrÃ©er un compte',
+                    'Créer un compte',
                     style: TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.bold,
@@ -338,8 +364,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    'Rejoignez BANKSHIELD AI et profitez '
-                    'de votre espace bancaire sÃ©curisÃ©.',
+                    'Rejoignez RawbankShield IA et profitez '
+                    'de votre espace bancaire sécurisé.',
                   ),
                   const SizedBox(height: 25),
 
@@ -404,7 +430,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         return 'Veuillez saisir un mot de passe.';
                       }
                       if (value.length < 8) {
-                        return 'Minimum 8 caractÃ¨res.';
+                        return 'Minimum 8 caractères.';
                       }
                       return null;
                     },
@@ -467,7 +493,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Text('Vous avez dÃ©jÃ  un compte ?'),
+                      const Text('Vous avez déjà un compte ?'),
                       TextButton(
                         onPressed: () => Navigator.pop(context),
                         child: const Text(
@@ -499,26 +525,68 @@ class BrandHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        const Icon(
-          Icons.shield_outlined,
-          size: 70,
-          color: navy,
-        ),
-        const SizedBox(height: 12),
-        const Text(
-          'BANKSHIELD AI',
-          style: TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.bold,
-            color: navy,
-            letterSpacing: 1,
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          decoration: BoxDecoration(
+            gradient: rawbankGradient,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: rawbankOrange.withAlpha(45),
+                blurRadius: 24,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned(
+                right: -18,
+                top: -32,
+                child: Container(
+                  width: 122,
+                  height: 122,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: navy.withAlpha(22), width: 14),
+                  ),
+                ),
+              ),
+              Column(
+                children: [
+                  Container(
+                    width: 54,
+                    height: 54,
+                    decoration: BoxDecoration(
+                      color: navy,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: const Icon(Icons.shield_outlined, color: Colors.white, size: 30),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'RAWBANKSHIELD IA',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900, color: navy, letterSpacing: 1.1),
+                  ),
+                  const SizedBox(height: 5),
+                  const Text(
+                    'BANQUE · SÉCURITÉ · CONFIANCE',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xCC151515), letterSpacing: 1.3),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 14),
         const Text(
-          'Votre sÃ©curitÃ© bancaire, notre prioritÃ©.',
+          'Votre sécurité bancaire, notre priorité.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.grey),
+          style: TextStyle(color: Color(0xFF68645F), fontSize: 14),
         ),
       ],
     );

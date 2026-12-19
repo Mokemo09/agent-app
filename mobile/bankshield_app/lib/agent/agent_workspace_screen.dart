@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
-import '../main.dart' show navy, green, rawbankYellow;
+import '../main.dart' show navy, green, rawbankGradient, rawbankYellow;
 
 class AgentWorkspaceScreen extends StatefulWidget {
   final String? token;
@@ -161,7 +161,7 @@ class _AgentWorkspaceScreenState extends State<AgentWorkspaceScreen> {
         backgroundColor: navy,
         foregroundColor: Colors.white,
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Espace agent', style: TextStyle(fontWeight: FontWeight.bold)),
+          const Text('RAWBANKSHIELD IA', style: TextStyle(fontWeight: FontWeight.bold)),
           Text('Agence Centre · Connecté', style: TextStyle(fontSize: 12, color: Colors.white.withAlpha(190))),
         ]),
         actions: [
@@ -189,9 +189,9 @@ class _AgentWorkspaceScreenState extends State<AgentWorkspaceScreen> {
   }
 
   Widget _home() => ListView(padding: const EdgeInsets.all(16), children: [
-        Container(padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: navy, borderRadius: BorderRadius.circular(20)), child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Bonjour, Amadou 👋', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.bold)),
-          SizedBox(height: 6), Text('Voici le résumé de votre agence aujourd’hui.', style: TextStyle(color: Colors.white70)),
+        Container(padding: const EdgeInsets.all(20), decoration: BoxDecoration(gradient: rawbankGradient, borderRadius: BorderRadius.circular(20)), child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Bonjour, Amadou 👋', style: TextStyle(color: navy, fontSize: 21, fontWeight: FontWeight.bold)),
+          SizedBox(height: 6), Text('Voici le résumé de votre agence aujourd’hui.', style: TextStyle(color: Color(0xCC151515))),
         ])),
         const SizedBox(height: 16),
         GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), crossAxisCount: 2, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 1.5, children: [

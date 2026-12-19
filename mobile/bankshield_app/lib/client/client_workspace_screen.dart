@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
-import '../main.dart' show LoginScreen, green, navy, rawbankYellow;
+import '../main.dart' show LoginScreen, green, navy, rawbankGradient, rawbankOrange, rawbankYellow;
 
 class ClientWorkspaceScreen extends StatefulWidget {
   final String token;
@@ -140,7 +140,7 @@ class _ClientWorkspaceScreenState extends State<ClientWorkspaceScreen> {
         backgroundColor: navy,
         foregroundColor: Colors.white,
         title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('BANKSHIELD', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1)),
+          const Text('RAWBANKSHIELD IA', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1)),
           Text('Bonjour ${name.split(' ').first}', style: const TextStyle(fontSize: 12, color: Colors.white70)),
         ]),
         actions: [
@@ -180,14 +180,14 @@ class _ClientWorkspaceScreenState extends State<ClientWorkspaceScreen> {
   Widget _home() {
     final accounts = (overview['accounts'] as List? ?? const []).cast<Map<String, dynamic>>();
     return RefreshIndicator(onRefresh: _load, child: ListView(padding: const EdgeInsets.all(16), children: [
-      Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(color: navy, borderRadius: BorderRadius.circular(22)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Solde total disponible', style: TextStyle(color: Colors.white70)),
+      Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(gradient: rawbankGradient, borderRadius: BorderRadius.circular(22), boxShadow: [BoxShadow(color: rawbankOrange.withAlpha(40), blurRadius: 20, offset: const Offset(0, 8))]), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Solde total disponible', style: TextStyle(color: Color(0xCC151515), fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
-        Text(_money(overview['total_balance']), style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.bold)),
+        Text(_money(overview['total_balance']), style: const TextStyle(color: navy, fontSize: 30, fontWeight: FontWeight.w900)),
         const SizedBox(height: 16),
         Row(children: [
-          const Icon(Icons.shield_outlined, color: rawbankYellow, size: 18), const SizedBox(width: 7),
-          const Expanded(child: Text('Vos opérations sont protégées', style: TextStyle(color: Colors.white70, fontSize: 12))),
+          const Icon(Icons.shield_outlined, color: navy, size: 18), const SizedBox(width: 7),
+          const Expanded(child: Text('Vos opérations sont protégées', style: TextStyle(color: Color(0xCC151515), fontSize: 12))),
           FilledButton.tonalIcon(onPressed: () => setState(() => tab = 2), icon: const Icon(Icons.arrow_forward, size: 17), label: const Text('Virement')),
         ]),
       ])),

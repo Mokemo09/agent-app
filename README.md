@@ -1,4 +1,4 @@
-# BANKSHIELD AI
+# RawbankShield IA
 
 Application Flutter et API FastAPI pour une banque de démonstration.
 
