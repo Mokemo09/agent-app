@@ -22,3 +22,9 @@ backend/bankshield.db
 Thumbs.db
 *.bak
 mobile/bankshield_app/test/widget_test.dart
+
+# AegisBank local / Python artifacts
+backend/.venv/
+**/__pycache__/
+*.bak
+backend/audit_log.jsonl

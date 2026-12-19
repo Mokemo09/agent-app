@@ -1,3 +1,4 @@
+from pathlib import Path
 import hashlib
 import secrets
 from datetime import datetime, timezone
@@ -10,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import require_agent
+from app.services.aegis_pipeline import evaluate_flow
 from app.models.models import Account, AgentOperation, AgentRequest, ClientSupportTicket, SecurityEvent, Transaction, User
 
 router = APIRouter(prefix="/agent", tags=["agent"], dependencies=[Depends(require_agent)])
@@ -271,3 +273,22 @@ def alerts(limit: int = Query(100, ge=1, le=500), db: Session = Depends(get_db))
     pending_ops = db.scalars(select(AgentOperation).where(AgentOperation.status == "PENDING").order_by(AgentOperation.created_at.desc()).limit(limit)).all()
     return ([{"id": f"event-{e.id}", "type": e.event_type, "severity": e.severity, "message": e.description, "created_at": e.created_at.isoformat()} for e in events]
             + [{"id": f"operation-{o.id}", "type": "PENDING_OPERATION", "severity": "MEDIUM", "message": f"{o.operation_type} de {o.amount} en attente de validation.", "created_at": o.created_at.isoformat()} for o in pending_ops])
+
+
+@router.get("/audit-trail")
+def audit_trail(limit: int = Query(50, ge=1, le=200)):
+    import json
+    audit_path = Path("audit_log.jsonl")
+    if not audit_path.exists():
+        return []
+    lines = audit_path.read_text(encoding="utf-8", errors="replace").splitlines()[-limit:]
+    entries = []
+    for line in reversed(lines):
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            entries.append(json.loads(line))
+        except Exception:
+            entries.append({"raw": line})
+    return entries

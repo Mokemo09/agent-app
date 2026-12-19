@@ -9,6 +9,7 @@ from app.core.database import get_db
 from app.core.security import require_client
 from app.models.models import Account, ClientSupportTicket, SecurityEvent, Transaction, User
 from app.routers.auth import _hash_password, _verify_password
+from app.services.aegis_pipeline import evaluate_flow, map_severity
 
 router = APIRouter(prefix="/client", tags=["client"], dependencies=[Depends(require_client)])
 
@@ -127,9 +128,23 @@ def create_transfer(payload: TransferCreate, user: User = Depends(require_client
     row = Transaction(sender_account_id=sender.id, receiver_account_id=receiver.id,
                       amount=payload.amount, note=payload.note.strip(), status="PENDING")
     db.add(row)
+    verdict = evaluate_flow(
+        text=payload.note.strip(),
+        channel="transfer_note",
+        tx_type="TRANSFER",
+        tx_amount=float(payload.amount),
+        human_decision="PENDING",
+        record_audit=False,
+    )
+    severity = map_severity(verdict.get("alert_level"))
+    summary = verdict.get("soc_summary") or ""
     db.add(SecurityEvent(
-        event_type="CLIENT_TRANSFER_REQUESTED", severity="LOW",
-        description=f"Demande de virement de {payload.amount} du compte {sender.id} au compte {receiver.id}.",
+        event_type="CLIENT_TRANSFER_REQUESTED",
+        severity=severity,
+        description=(
+            f"Demande de virement de {payload.amount} du compte {sender.id} au compte {receiver.id} "
+            f"[{verdict.get('alert_level', 'NORMAL')}]. {summary}"
+        )[:500],
     ))
     db.commit()
     db.refresh(row)
@@ -163,7 +178,22 @@ def support_requests(user: User = Depends(require_client), db: Session = Depends
 def create_support_request(payload: SupportCreate, user: User = Depends(require_client), db: Session = Depends(get_db)):
     ticket = ClientSupportTicket(client_id=user.id, title=payload.title.strip(), message=payload.message.strip())
     db.add(ticket)
-    db.add(SecurityEvent(event_type="CLIENT_SUPPORT_REQUEST", severity="LOW", description=f"Demande d’assistance #{user.id}: {ticket.title}"))
+    support_verdict = evaluate_flow(
+        text=f"{ticket.title} {ticket.message}",
+        channel="support_ticket",
+        tx_type=None,
+        tx_amount=None,
+        human_decision="PENDING",
+        record_audit=False,
+    )
+    support_sev = map_severity(support_verdict.get("alert_level"))
+    db.add(SecurityEvent(
+        event_type="CLIENT_SUPPORT_REQUEST",
+        severity=support_sev,
+        description=(
+            f"Demande d'assistance #{user.id} [{support_verdict.get('alert_level', 'NORMAL')}]: {ticket.title}"
+        )[:500],
+    ))
     db.commit()
     db.refresh(ticket)
     return {"id": ticket.id, "title": ticket.title, "message": ticket.message, "status": ticket.status, "created_at": ticket.created_at.isoformat()}
