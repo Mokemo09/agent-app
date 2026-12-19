@@ -36,6 +36,7 @@ class Transaction(Base):
     sender_account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id"))
     receiver_account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id"))
     amount: Mapped[float] = mapped_column(Numeric(14, 2))
+    note: Mapped[str] = mapped_column(String(160), default="")
     status: Mapped[str] = mapped_column(String(20), default="PENDING")  # PENDING | COMPLETED | BLOCKED
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
@@ -71,4 +72,15 @@ class AgentRequest(Base):
     agent_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     title: Mapped[str] = mapped_column(String(200))
     status: Mapped[str] = mapped_column(String(20), default="NEW")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class ClientSupportTicket(Base):
+    __tablename__ = "client_support_tickets"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    client_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    title: Mapped[str] = mapped_column(String(160))
+    message: Mapped[str] = mapped_column(String(1000))
+    status: Mapped[str] = mapped_column(String(20), default="OPEN")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

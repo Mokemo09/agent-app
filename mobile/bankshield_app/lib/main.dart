@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'agent/agent_workspace_screen.dart';
 import 'admin/admin_repository.dart';
 import 'admin/admin_dashboard_screen.dart';
+import 'client/client_workspace_screen.dart';
 
 void main() {
   runApp(const BankShieldApp());
@@ -103,9 +104,13 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ));
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('La connexion client sera disponible dans son espace dÃ©diÃ©.')),
-        );
+        Navigator.pushReplacement(context, MaterialPageRoute(
+          builder: (_) => ClientWorkspaceScreen(
+            token: token,
+            baseUrl: bankshieldApiUrl,
+            initialName: user['full_name'] as String? ?? 'Client',
+          ),
+        ));
       }
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
@@ -227,32 +232,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ],
                 ),
-                // TODO: retirer une fois l'authentification reliÃ©e Ã  FastAPI
-                // (l'accÃ¨s admin se fera selon le rÃ´le renvoyÃ© par l'API).
-                TextButton.icon(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => AdminDashboardScreen(),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.admin_panel_settings_outlined),
-                  label: const Text('Espace administrateur (dÃ©mo)'),
-                ),
-                TextButton.icon(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const AgentWorkspaceScreen(),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.support_agent),
-                  label: const Text('Espace agent (dÃ©mo)'),
-                ),
               ],
             ),
           ),
@@ -281,6 +260,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   bool obscurePassword = true;
   bool obscureConfirmPassword = true;
+  bool registering = false;
 
   @override
   void dispose() {
@@ -291,27 +271,40 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  void register() {
+  Future<void> register() async {
     if (!formKey.currentState!.validate()) return;
-
-    final email = emailController.text.trim();
-
-    // Navigation temporaire : l'API sera intÃ©grÃ©e ensuite.
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(
-        builder: (_) => LoginScreen(initialEmail: email),
-      ),
-      (route) => false,
-    );
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Formulaire validÃ©. Connectez-vous pour continuer.',
-        ),
-      ),
-    );
+    setState(() => registering = true);
+    try {
+      final response = await http.post(
+        Uri.parse('$bankshieldApiUrl/auth/register'),
+        headers: const {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'full_name': nameController.text.trim(),
+          'email': emailController.text.trim(),
+          'password': passwordController.text,
+        }),
+      );
+      final body = jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+      if (response.statusCode != 201) throw Exception(body['detail'] ?? 'Impossible de créer le compte.');
+      if (!mounted) return;
+      final token = body['access_token'] as String;
+      final user = body['user'] as Map<String, dynamic>;
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => ClientWorkspaceScreen(
+          token: token,
+          baseUrl: bankshieldApiUrl,
+          initialName: user['full_name'] as String? ?? nameController.text.trim(),
+        )),
+        (_) => false,
+      );
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+      );
+    } finally {
+      if (mounted) setState(() => registering = false);
+    }
   }
 
   @override
@@ -457,11 +450,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         backgroundColor: navy,
                         foregroundColor: Colors.white,
                       ),
-                      onPressed: register,
-                      child: const Text(
-                        'CrÃ©er mon compte',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
+                      onPressed: registering ? null : register,
+                      child: registering
+                          ? const SizedBox.square(
+                              dimension: 22,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text(
+                              'Créer mon compte',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
                     ),
                   ),
                   const SizedBox(height: 20),

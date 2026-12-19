@@ -1,10 +1,11 @@
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import inspect, text
 
 from app.core.database import Base, engine
 from app.models import models
-from app.routers import admin, agent, auth
+from app.routers import admin, agent, auth, client
 
 app = FastAPI(
     title="BANKSHIELD AI",
@@ -24,9 +25,15 @@ app.add_middleware(
 
 Base.metadata.create_all(bind=engine)
 
+# Small additive migration for existing local databases.
+if "note" not in {column["name"] for column in inspect(engine).get_columns("transactions")}:
+    with engine.begin() as connection:
+        connection.execute(text("ALTER TABLE transactions ADD COLUMN note VARCHAR(160) NOT NULL DEFAULT ''"))
+
 app.include_router(admin.router)
 app.include_router(auth.router)
 app.include_router(agent.router)
+app.include_router(client.router)
 
 
 @app.get("/")

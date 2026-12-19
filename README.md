@@ -19,3 +19,5 @@ L'émulateur Android utilise par défaut `http://10.0.2.2:8000`. Pour un apparei
 - `CLIENT` : compte bancaire de démonstration.
 - `AGENT` : clients, opérations, virements, demandes et alertes.
 - `ADMIN` : vue d'ensemble, utilisateurs, transactions et sécurité; gestion des comptes agents.
+
+Les clients peuvent créer leur compte depuis l'application, consulter leurs soldes et opérations, demander un virement soumis à validation, modifier leur nom et mot de passe et suivre leurs demandes d'assistance.

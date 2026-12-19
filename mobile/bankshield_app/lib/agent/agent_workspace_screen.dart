@@ -34,6 +34,7 @@ class _AgentWorkspaceScreenState extends State<AgentWorkspaceScreen> {
     _Request('Mise à jour des coordonnées', 'Jean Moreau', 'En cours', Icons.person_outline),
     _Request('Question sur un virement', 'Sara Benali', 'Nouveau', Icons.swap_horiz),
   ];
+  final supportTickets = <Map<String, dynamic>>[];
   final alerts = <String>[
     'Vérifier la pièce d’identité de Sara Benali',
     'Dépôt de 500,00 \$ en attente de validation',
@@ -63,6 +64,7 @@ class _AgentWorkspaceScreenState extends State<AgentWorkspaceScreen> {
       final results = await Future.wait([
         get('/agent/dashboard'), get('/agent/clients'),
         get('/agent/operations'), get('/agent/requests'), get('/agent/alerts'),
+        get('/agent/support'),
       ]);
       if (!mounted) return;
       final dashboard = results[0] as Map<String, dynamic>;
@@ -70,6 +72,7 @@ class _AgentWorkspaceScreenState extends State<AgentWorkspaceScreen> {
       final remoteOperations = (results[2] as List).cast<Map<String, dynamic>>();
       final remoteRequests = (results[3] as List).cast<Map<String, dynamic>>();
       final remoteAlerts = (results[4] as List).cast<Map<String, dynamic>>();
+      final remoteTickets = (results[5] as List).cast<Map<String, dynamic>>();
       setState(() {
         serverClientCount = dashboard['total_clients'] as int;
         serverOperationCount = dashboard['operations_today'] as int;
@@ -103,6 +106,9 @@ class _AgentWorkspaceScreenState extends State<AgentWorkspaceScreen> {
         alerts
           ..clear()
           ..addAll(remoteAlerts.map((a) => a['message'] as String));
+        supportTickets
+          ..clear()
+          ..addAll(remoteTickets);
       });
     } catch (error) {
       if (mounted) toast('Données serveur indisponibles : ${error.toString().replaceFirst('Exception: ', '')}');
@@ -150,7 +156,6 @@ class _AgentWorkspaceScreenState extends State<AgentWorkspaceScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final titles = ['Accueil', 'Clients', 'Opérations', 'Demandes'];
     return Scaffold(
       appBar: AppBar(
         backgroundColor: navy,
@@ -233,14 +238,74 @@ class _AgentWorkspaceScreenState extends State<AgentWorkspaceScreen> {
         const SizedBox(height: 6), const Text('Prenez en charge les demandes et suivez leur résolution.'),
         const SizedBox(height: 12),
         ...requests.map((r) => Card(color: Colors.white, elevation: 0, child: ListTile(leading: CircleAvatar(backgroundColor: rawbankYellow.withAlpha(35), child: Icon(r.icon, color: navy)), title: Text(r.title, style: const TextStyle(fontWeight: FontWeight.w600)), subtitle: Text('${r.client} · ${r.status}'), trailing: PopupMenuButton<String>(onSelected: (s) => setState(() => r.status = s), itemBuilder: (_) => const [PopupMenuItem(value: 'En cours', child: Text('Prendre en charge')), PopupMenuItem(value: 'Résolu', child: Text('Marquer comme résolu'))], child: const Icon(Icons.more_vert))))),
+        _section('Messages de l’assistance'),
+        if (supportTickets.isEmpty) const Text('Aucune demande client pour le moment.'),
+        ...supportTickets.map((ticket) => Card(color: Colors.white, elevation: 0, child: ExpansionTile(
+          leading: const Icon(Icons.support_agent, color: navy),
+          title: Text(ticket['title'] as String? ?? 'Demande client'),
+          subtitle: Text('${ticket['client_name']} · ${ticket['status']}'),
+          children: [
+            Padding(padding: const EdgeInsets.all(16), child: Align(alignment: Alignment.centerLeft, child: Text(ticket['message'] as String? ?? ''))),
+            Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: Wrap(spacing: 8, children: [
+              TextButton(onPressed: () => _updateSupportTicket(ticket, 'IN_PROGRESS'), child: const Text('Prendre en charge')),
+              TextButton(onPressed: () => _updateSupportTicket(ticket, 'RESOLVED'), child: const Text('Clôturer')),
+            ])),
+          ],
+        ))),
         const SizedBox(height: 8), FilledButton.icon(onPressed: _newRequest, icon: const Icon(Icons.add), label: const Text('Créer une demande')),
       ]);
+
+  Future<void> _updateSupportTicket(Map<String, dynamic> ticket, String status) async {
+    if (widget.token == null) return;
+    try {
+      final response = await http.patch(
+        Uri.parse('${widget.baseUrl}/agent/support/${ticket['id']}'),
+        headers: {'Authorization': 'Bearer ${widget.token}', 'Content-Type': 'application/json'},
+        body: jsonEncode({'status': status}),
+      );
+      final body = jsonDecode(utf8.decode(response.bodyBytes));
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw Exception(body is Map ? body['detail'] : 'Erreur serveur');
+      }
+      await _loadBackend();
+      toast(status == 'RESOLVED' ? 'Demande clôturée.' : 'Demande prise en charge.');
+    } catch (error) {
+      toast(error.toString().replaceFirst('Exception: ', ''));
+    }
+  }
 
   Widget _metric(String title, String value, IconData icon, Color color) => Card(elevation: 0, color: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFFE5E7EB))), child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Icon(icon, color: color), Text(value, style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: color)), Text(title, style: const TextStyle(color: Colors.black54, fontSize: 12))])));
   Widget _section(String title) => Padding(padding: const EdgeInsets.fromLTRB(0, 22, 0, 10), child: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: navy)));
   Widget _quick(String label, IconData icon, VoidCallback action) => ActionChip(avatar: Icon(icon, color: navy, size: 19), label: Text(label), onPressed: action);
   Widget _row(IconData icon, String text, Color color) => Card(color: Colors.white, elevation: 0, child: ListTile(dense: true, leading: Icon(icon, color: color), title: Text(text)));
-  Widget _operationTile(_Operation o) => Card(color: Colors.white, elevation: 0, child: ListTile(leading: CircleAvatar(backgroundColor: (o.amount >= 0 ? green : navy).withAlpha(24), child: Icon(o.amount >= 0 ? Icons.south_west : Icons.north_east, color: o.amount >= 0 ? green : navy)), title: Text(o.label, style: const TextStyle(fontWeight: FontWeight.w600)), subtitle: Text('${o.client} · ${_time(o.date)}'), trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [Text('${o.amount >= 0 ? '+' : ''}${o.amount.toStringAsFixed(2)} \$', style: TextStyle(fontWeight: FontWeight.bold, color: o.amount >= 0 ? green : navy)), Text(o.status, style: TextStyle(fontSize: 11, color: o.status == 'À valider' ? const Color(0xFFB45309) : Colors.grey))])));
+  Widget _operationTile(_Operation o) => Card(
+        color: Colors.white,
+        elevation: 0,
+        child: ListTile(
+          leading: CircleAvatar(
+            backgroundColor: (o.amount >= 0 ? green : navy).withAlpha(24),
+            child: Icon(o.amount >= 0 ? Icons.south_west : Icons.north_east,
+                color: o.amount >= 0 ? green : navy),
+          ),
+          title: Text(o.label, style: const TextStyle(fontWeight: FontWeight.w600)),
+          subtitle: Text('${o.client} · ${_time(o.date)}'),
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text('${o.amount >= 0 ? '+' : ''}${o.amount.toStringAsFixed(2)} \$', style: TextStyle(fontWeight: FontWeight.bold, color: o.amount >= 0 ? green : navy)),
+              Text(o.status, style: TextStyle(fontSize: 11, color: o.status == 'PENDING' || o.status == 'À valider' ? const Color(0xFF9A6B00) : Colors.grey)),
+            ]),
+            if (o.operationId != null && o.status == 'PENDING')
+              PopupMenuButton<String>(
+                tooltip: 'Valider ou rejeter',
+                onSelected: (decision) => _reviewOperation(o, decision),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'approve', child: Text('Approuver')),
+                  PopupMenuItem(value: 'reject', child: Text('Rejeter')),
+                ],
+              ),
+          ]),
+        ),
+      );
   String _time(DateTime d) => '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')} · ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 
   void _showAlerts(BuildContext context) => showModalBottomSheet<void>(context: context, showDragHandle: true, builder: (_) => SafeArea(child: ListView(padding: const EdgeInsets.all(20), shrinkWrap: true, children: [const Text('Alertes et tâches', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: navy)), const SizedBox(height: 10), ...alerts.map((a) => ListTile(leading: const Icon(Icons.notifications_active_outlined, color: rawbankYellow), title: Text(a))), const ListTile(leading: Icon(Icons.shield_outlined, color: rawbankYellow), title: Text('Contrôles de sécurité actifs'), subtitle: Text('Vérification d’identité · détection des opérations inhabituelles'))])));
@@ -252,30 +317,33 @@ class _AgentWorkspaceScreenState extends State<AgentWorkspaceScreen> {
     final sourceClient = client ?? (clients.isEmpty ? null : clients.first);
     final form = GlobalKey<FormState>(); final amount = TextEditingController();
     final recipient = TextEditingController(text: type == 'Virement sortant' ? '' : client?.name ?? '');
-    final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, refresh) => AlertDialog(title: const Text('Nouvelle opération'), content: Form(key: form, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [DropdownButtonFormField<String>(value: type, decoration: const InputDecoration(labelText: 'Type d’opération'), items: const ['Virement sortant', 'Dépôt espèces', 'Retrait au guichet'].map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(), onChanged: (v) => refresh(() => type = v!)), const SizedBox(height: 12), TextFormField(controller: recipient, decoration: const InputDecoration(labelText: 'Client / bénéficiaire'), validator: (v) => v == null || v.trim().isEmpty ? 'Ce champ est obligatoire.' : null), const SizedBox(height: 12), TextFormField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Montant', suffixText: '\$'), validator: (v) => double.tryParse((v ?? '').replaceAll(',', '.')) == null || double.parse((v ?? '0').replaceAll(',', '.')) <= 0 ? 'Saisissez un montant valide.' : null)]))), actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')), FilledButton(onPressed: () { if (form.currentState!.validate()) Navigator.pop(ctx, true); }, child: const Text('Enregistrer'))])));
+    final ok = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(builder: (ctx, refresh) => AlertDialog(title: const Text('Nouvelle opération'), content: Form(key: form, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [DropdownButtonFormField<String>(initialValue: type, decoration: const InputDecoration(labelText: 'Type d’opération'), items: const ['Virement sortant', 'Dépôt espèces', 'Retrait au guichet'].map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(), onChanged: (v) => refresh(() => type = v!)), const SizedBox(height: 12), TextFormField(controller: recipient, decoration: const InputDecoration(labelText: 'Client / bénéficiaire'), validator: (v) => v == null || v.trim().isEmpty ? 'Ce champ est obligatoire.' : null), const SizedBox(height: 12), TextFormField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Montant', suffixText: '\$'), validator: (v) => double.tryParse((v ?? '').replaceAll(',', '.')) == null || double.parse((v ?? '0').replaceAll(',', '.')) <= 0 ? 'Saisissez un montant valide.' : null)]))), actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')), FilledButton(onPressed: () { if (form.currentState!.validate()) Navigator.pop(ctx, true); }, child: const Text('Enregistrer'))])));
     if (ok == true && mounted) {
       final val = double.parse(amount.text.replaceAll(',', '.'));
       if (widget.token != null) {
         try {
-          if (sourceClient?.accountId == null) throw Exception('Aucun compte source disponible.');
+          final source = sourceClient;
+          if (source == null || source.accountId == null) {
+            throw Exception('Aucun compte source disponible.');
+          }
           if (type == 'Virement sortant') {
             final beneficiary = clients.firstWhere(
-              (c) => c.accountId != sourceClient!.accountId &&
+              (c) => c.accountId != source.accountId &&
                   '${c.name} ${c.email} ${c.account}'.toLowerCase().contains(recipient.text.trim().toLowerCase()),
-              orElse: () => sourceClient!,
+              orElse: () => source,
             );
-            if (beneficiary.accountId == null || beneficiary.accountId == sourceClient!.accountId) {
+            if (beneficiary.accountId == null || beneficiary.accountId == source.accountId) {
               throw Exception('Bénéficiaire introuvable. Saisissez son nom, e-mail ou numéro de compte.');
             }
             await _postBackend('/agent/transfers', {
-              'sender_account_id': sourceClient!.accountId,
+              'sender_account_id': source.accountId,
               'receiver_account_id': beneficiary.accountId,
               'amount': val,
             });
           } else {
             final kind = type == 'Dépôt espèces' ? 'DEPOSIT' : 'WITHDRAWAL';
             await _postBackend('/agent/operations', {
-              'account_id': sourceClient!.accountId,
+              'account_id': source.accountId,
               'operation_type': kind,
               'amount': val,
             });

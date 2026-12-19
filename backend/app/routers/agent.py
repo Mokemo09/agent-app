@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import require_agent
-from app.models.models import Account, AgentOperation, AgentRequest, SecurityEvent, Transaction, User
+from app.models.models import Account, AgentOperation, AgentRequest, ClientSupportTicket, SecurityEvent, Transaction, User
 
 router = APIRouter(prefix="/agent", tags=["agent"], dependencies=[Depends(require_agent)])
 
@@ -81,6 +81,7 @@ def dashboard(db: Session = Depends(get_db)):
         "pending_operations": (db.scalar(select(func.count()).select_from(AgentOperation).where(AgentOperation.status == "PENDING")) or 0)
             + (db.scalar(select(func.count()).select_from(Transaction).where(Transaction.status == "PENDING")) or 0),
         "open_requests": db.scalar(select(func.count()).select_from(AgentRequest).where(AgentRequest.status.in_(["NEW", "IN_PROGRESS"]))) or 0,
+        "open_support_tickets": db.scalar(select(func.count()).select_from(ClientSupportTicket).where(ClientSupportTicket.status.in_(["OPEN", "IN_PROGRESS"]))) or 0,
     }
 
 
@@ -239,6 +240,29 @@ def update_request(request_id: int, payload: RequestUpdate, db: Session = Depend
     db.commit()
     db.refresh(row)
     return {"id": row.id, "client_id": row.client_id, "title": row.title, "status": row.status, "created_at": row.created_at.isoformat()}
+
+
+@router.get("/support")
+def support_tickets(limit: int = Query(100, ge=1, le=500), db: Session = Depends(get_db)):
+    rows = db.scalars(select(ClientSupportTicket).order_by(ClientSupportTicket.created_at.desc()).limit(limit)).all()
+    clients = {u.id: u.full_name for u in db.scalars(select(User).where(User.id.in_({r.client_id for r in rows}))).all()} if rows else {}
+    return [{"id": r.id, "client_id": r.client_id, "client_name": clients.get(r.client_id, "Client"),
+             "title": r.title, "message": r.message, "status": r.status,
+             "created_at": r.created_at.isoformat()} for r in rows]
+
+
+@router.patch("/support/{ticket_id}")
+def update_support_ticket(ticket_id: int, payload: RequestUpdate, db: Session = Depends(get_db)):
+    if payload.status not in {"OPEN", "IN_PROGRESS", "RESOLVED"}:
+        raise HTTPException(status_code=422, detail="Statut invalide.")
+    row = db.get(ClientSupportTicket, ticket_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="Demande d’assistance introuvable.")
+    row.status = payload.status
+    db.commit()
+    db.refresh(row)
+    return {"id": row.id, "client_id": row.client_id, "title": row.title,
+            "status": row.status, "created_at": row.created_at.isoformat()}
 
 
 @router.get("/alerts")
